@@ -682,6 +682,10 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
 @keyframes foilsheen{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
 .scratched .scratch-card::after{display:none}
 @media (prefers-reduced-motion:reduce){.scratch-card::after,.fleck{display:none!important}}
+
+/* petals: animated from script, never from CSS keyframes */
+.rose-petal{animation:none!important;top:0!important;opacity:0;will-change:transform,opacity}
+.petal{animation:none!important;will-change:transform,opacity}
 </style>
 </head>
 <body>
@@ -820,29 +824,38 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
   else{iosTick();if(k==='success'){setTimeout(iosTick,90);setTimeout(iosTick,200)}}
  };
  window.burst=function(){
+  if(!document.body.animate)return;
   for(var i=0;i<14;i++){
    var p=document.createElement('i');p.className='petal';
    p.style.left=(45+Math.random()*10)+'%';p.style.top=(46+Math.random()*8)+'%';
-   p.style.setProperty('--x',((Math.random()-.5)*340)+'px');
-   p.style.setProperty('--y',(120+Math.random()*260)+'px');
-   p.style.setProperty('--r',((Math.random()-.5)*420)+'deg');
-   p.style.animationDelay=(Math.random()*220)+'ms';
-   document.body.appendChild(p);setTimeout((function(el){return function(){el.remove()}})(p),2200);
+   document.body.appendChild(p);
+   var x=(Math.random()-.5)*340,y=120+Math.random()*260,r=(Math.random()-.5)*420;
+   var an=p.animate([{transform:'translate3d(0,0,0) rotate(0deg)',opacity:1},{transform:'translate3d('+x+'px,'+y+'px,0) rotate('+r+'deg)',opacity:0}],{duration:1600,delay:Math.random()*220,easing:'ease-out',fill:'forwards'});
+   (function(el){an.onfinish=function(){el.remove()};setTimeout(function(){el.remove()},2400)})(p);
   }
  };
  var lastY=window.scrollY||0,acc=0,calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ /* falling rose petal, driven by the Web Animations API so it never freezes mid-screen on phones */
  function rose(){
-  var p=document.createElement('i');p.className='rose-petal';
-  var m=.5+Math.random()*.5;p.style.width=(11*m)+'px';p.style.height=(16*m)+'px';
-  p.style.left=(Math.random()*100)+'%';
-  p.style.setProperty('--sway',((Math.random()-.5)*160)+'px');
-  var d=3.5+Math.random()*2.5;p.style.animationDuration=d+'s';
-  var r0=Math.random()*360;p.style.setProperty('--init-r',r0+'deg');p.style.setProperty('--final-r',(r0+180+Math.random()*360)+'deg');
-  document.body.appendChild(p);setTimeout(function(){p.remove()},d*1000);
+  if(calm||document.hidden||!document.body.animate)return;
+  if(document.querySelectorAll('.rose-petal').length>14)return;
+  var m=.7+Math.random()*.6,p=document.createElement('i');
+  p.className='rose-petal';
+  p.style.width=(12*m)+'px';p.style.height=(17*m)+'px';p.style.left=(Math.random()*100)+'%';
+  document.body.appendChild(p);
+  var sway=(Math.random()-.5)*180,r0=Math.random()*360,r1=r0+180+Math.random()*360,d=3800+Math.random()*2400,H=window.innerHeight+40;
+  var an=p.animate([
+   {transform:'translate3d(0,-30px,0) rotate('+r0+'deg)',opacity:0,offset:0},
+   {transform:'translate3d('+(sway*.15)+'px,'+(H*.12)+'px,0) rotate('+(r0+(r1-r0)*.12)+'deg)',opacity:.8,offset:.12},
+   {transform:'translate3d('+(sway*.85)+'px,'+(H*.88)+'px,0) rotate('+(r0+(r1-r0)*.88)+'deg)',opacity:.8,offset:.88},
+   {transform:'translate3d('+sway+'px,'+H+'px,0) rotate('+r1+'deg)',opacity:0,offset:1}
+  ],{duration:d,easing:'linear',fill:'forwards'});
+  an.onfinish=function(){p.remove()};
+  setTimeout(function(){p.remove()},d+800);
  }
  window.addEventListener('scroll',function(){
   var y=window.scrollY||0;
-  if(!calm&&y>lastY){acc+=y-lastY;if(acc>=180){acc=0;rose()}}
+  if(!calm&&y>lastY){acc+=y-lastY;if(acc>=70){var n=Math.min(2,Math.floor(acc/70));acc=0;for(var i=0;i<n;i++)rose()}}
   lastY=y<=0?0:y;
  },{passive:true});
  function ripple(el,e){
